@@ -73,6 +73,25 @@ export interface Order {
   itemsCount: number;
   itemDetails?: string;
   amount: number;
+  estimatedTotal?: number;
+  estimatedWeightKg?: number;
+  actualWeightKg?: number;
+  weightConfirmedAt?: string;
+  pickupPhotos?: string[];
+  categoryWeights?: Array<{
+    serviceCategoryId: number;
+    code: string;
+    name: string;
+    rateUnit: string;
+    rate: number;
+    estimatedWeightKg?: number | null;
+    actualWeightKg?: number | null;
+    itemsCount: number;
+    subtotal: number;
+  }>;
+  vendorVerificationStatus?: 'PENDING' | 'VERIFIED' | 'FLAGGED';
+  vendorVerifiedAt?: string;
+  vendorVerifiedNote?: string;
   status: OrderStatus;
   pickupDate: string;
   createdAt: string;
@@ -157,15 +176,49 @@ export interface Rider {
   onboardingStatus?: string;
 }
 
+export interface SubCategory {
+  id: number;
+  serviceCategoryId: number;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+  itemCount?: number;
+}
+
+export interface CatalogItem {
+  id: string;
+  code: string;
+  serviceCategoryId: number;
+  subCategoryId?: number | null;
+  subCategory?: string | null;
+  name: string;
+  price: number;
+  approxWeightGrams?: number | null;
+  unit: string;
+  iconKey: string;
+  isActive: boolean;
+  sortOrder: number;
+  serviceCategory?: {
+    id: number;
+    code: string;
+    name: string;
+    rateUnit: 'KG' | 'ITEM' | 'PAIR' | 'SPOT';
+    basePrice: number;
+  };
+}
+
 export interface ServiceCategory {
   id: string;
+  code?: string;
   name: string;
   ratePerKgOrItem: number;
-  rateUnit: '/kg' | '/item' | '/spot';
+  rateUnit: '/kg' | '/item' | '/pair' | '/spot';
   leadTimeHours: number;
   status: 'Active' | 'Inactive';
   iconName: string;
   description: string;
+  itemCount?: number;
+  subCategories?: SubCategory[];
 }
 
 export interface SurchargeRule {

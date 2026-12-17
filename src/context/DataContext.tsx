@@ -1,11 +1,13 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { io, type Socket } from 'socket.io-client';
 import {
+  CatalogItem,
   Order,
   Customer,
   Vendor,
   Rider,
   ServiceCategory,
+  SubCategory,
   SurchargeRule,
   Promotion,
   VerificationItem,
@@ -39,6 +41,7 @@ import {
   serviceToApi,
   surchargeToApi,
   toCustomer,
+  toCatalogItem,
   toNotification,
   toOrder,
   toPayout,
@@ -46,6 +49,7 @@ import {
   toRider,
   toService,
   toSettings,
+  toSubCategory,
   toSurcharge,
   toTicket,
   toVendor,
@@ -82,6 +86,8 @@ interface DataContextType {
   vendors: Vendor[];
   riders: Rider[];
   services: ServiceCategory[];
+  subCategories: SubCategory[];
+  catalogItems: CatalogItem[];
   surcharges: SurchargeRule[];
   promotions: Promotion[];
   verifications: VerificationItem[];
@@ -139,6 +145,25 @@ interface DataContextType {
   toggleServiceStatus: (id: string) => void;
   deleteService: (id: string) => void;
 
+  // Sub-category & Catalog Item Operations
+  addSubCategory: (input: { serviceCategoryId: number; name: string }) => Promise<void>;
+  updateSubCategory: (id: number, updates: { name?: string; isActive?: boolean }) => Promise<void>;
+  deleteSubCategory: (id: number) => Promise<void>;
+  addCatalogItem: (input: {
+    serviceCategoryId: number;
+    subCategoryId: number | null;
+    subCategory: string | null;
+    name: string;
+    price: number;
+    approxWeightGrams: number | null;
+    unit: string;
+    iconKey: string;
+    isActive: boolean;
+  }) => Promise<void>;
+  updateCatalogItem: (id: string, updates: Record<string, unknown>) => Promise<void>;
+  toggleCatalogItemStatus: (id: string) => Promise<void>;
+  deleteCatalogItem: (id: string) => Promise<void>;
+
   // Surcharge Operations
   addSurcharge: (rule: Omit<SurchargeRule, 'id'>) => SurchargeRule;
   updateSurcharge: (id: string, updates: Partial<SurchargeRule>) => void;
@@ -186,6 +211,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [vendors, setVendors] = useState<Vendor[]>(initialVendors);
   const [riders, setRiders] = useState<Rider[]>(initialRiders);
   const [services, setServices] = useState<ServiceCategory[]>(initialServices);
+  const [subCategories, setSubCategories] = useState<SubCategory[]>([]);
+  const [catalogItems, setCatalogItems] = useState<CatalogItem[]>([]);
   const [surcharges, setSurcharges] = useState<SurchargeRule[]>(initialSurcharges);
   const [promotions, setPromotions] = useState<Promotion[]>(initialPromotions);
   const [verifications, setVerifications] = useState<VerificationItem[]>(initialVerifications);
@@ -271,6 +298,16 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (res.data && res.data.length > 0) setServices(res.data.map(toService));
     } catch {}
   }, []);
+  const refreshCatalog = useCallback(async () => {
+    try {
+      const [subRes, itemRes] = await Promise.all([
+        api.get<{ data: Record<string, unknown>[] }>('/admin/subcategories'),
+        api.get<{ data: Record<string, unknown>[] }>('/admin/items'),
+      ]);
+      if (Array.isArray(subRes.data)) setSubCategories(subRes.data.map(toSubCategory));
+      if (Array.isArray(itemRes.data)) setCatalogItems(itemRes.data.map(toCatalogItem));
+    } catch {}
+  }, []);
   const refreshSurcharges = useCallback(async () => {
     try {
       const res = await api.get<{ data: Record<string, unknown>[] }>('/admin/surcharges');
@@ -336,6 +373,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         refreshVendors(),
         refreshRiders(),
         refreshServices(),
+        refreshCatalog(),
         refreshSurcharges(),
         refreshPromotions(),
         refreshVerifications(),
@@ -847,8 +885,67 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     [run, refreshServices],
   );
   const deleteService = useCallback<DataContextType['deleteService']>(
-    (id) => run(() => api.delete(`/admin/services/${id}`), [refreshServices], ['Service Removed', 'Service deleted or deactivated.', 'info']),
-    [run, refreshServices],
+    (id) => run(() => api.delete(`/admin/services/${id}`), [refreshServices, refreshCatalog], ['Service Removed', 'Service deleted or deactivated.', 'info']),
+    [run, refreshServices, refreshCatalog],
+  );
+
+  const addSubCategory = useCallback<DataContextType['addSubCategory']>(
+    async (input) => {
+      await api.post('/admin/subcategories', input);
+      await Promise.all([refreshCatalog(), refreshServices()]);
+      showToast('Sub-category Added', `"${input.name}" is now available.`, 'success');
+    },
+    [refreshCatalog, refreshServices, showToast],
+  );
+  const updateSubCategory = useCallback<DataContextType['updateSubCategory']>(
+    async (id, updates) => {
+      await api.patch(`/admin/subcategories/${id}`, updates);
+      await Promise.all([refreshCatalog(), refreshServices()]);
+      showToast('Sub-category Updated', 'Sub-category changes synced live.', 'success');
+    },
+    [refreshCatalog, refreshServices, showToast],
+  );
+  const deleteSubCategory = useCallback<DataContextType['deleteSubCategory']>(
+    async (id) => {
+      await api.delete(`/admin/subcategories/${id}`);
+      await Promise.all([refreshCatalog(), refreshServices()]);
+      showToast('Sub-category Removed', 'Items moved to General.', 'info');
+    },
+    [refreshCatalog, refreshServices, showToast],
+  );
+  const addCatalogItem = useCallback<DataContextType['addCatalogItem']>(
+    async (input) => {
+      await api.post('/admin/items', input);
+      await Promise.all([refreshCatalog(), refreshServices()]);
+      showToast('Item Added', `"${input.name}" synced to App & Website.`, 'success');
+    },
+    [refreshCatalog, refreshServices, showToast],
+  );
+  const updateCatalogItem = useCallback<DataContextType['updateCatalogItem']>(
+    async (id, updates) => {
+      await api.patch(`/admin/items/${id}`, updates);
+      await Promise.all([refreshCatalog(), refreshServices()]);
+      showToast('Item Updated', 'Changes synced live to App & Website.', 'success');
+    },
+    [refreshCatalog, refreshServices, showToast],
+  );
+  const toggleCatalogItemStatus = useCallback<DataContextType['toggleCatalogItemStatus']>(
+    async (id) => {
+      const current = catalogItems.find((i) => i.id === id);
+      if (!current) return;
+      await api.patch(`/admin/items/${id}`, { isActive: !current.isActive });
+      await Promise.all([refreshCatalog(), refreshServices()]);
+      showToast('Item Visibility Updated', `${current.name} is now ${!current.isActive ? 'Visible' : 'Hidden'}.`, 'info');
+    },
+    [catalogItems, refreshCatalog, refreshServices, showToast],
+  );
+  const deleteCatalogItem = useCallback<DataContextType['deleteCatalogItem']>(
+    async (id) => {
+      await api.delete(`/admin/items/${id}`);
+      await Promise.all([refreshCatalog(), refreshServices()]);
+      showToast('Item Removed', 'Catalog item removed or deactivated.', 'info');
+    },
+    [refreshCatalog, refreshServices, showToast],
   );
 
   const addSurcharge = useCallback<DataContextType['addSurcharge']>(
@@ -1017,6 +1114,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       vendors,
       riders,
       services,
+      subCategories,
+      catalogItems,
       surcharges,
       promotions,
       verifications,
@@ -1059,6 +1158,13 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updateService,
       toggleServiceStatus,
       deleteService,
+      addSubCategory,
+      updateSubCategory,
+      deleteSubCategory,
+      addCatalogItem,
+      updateCatalogItem,
+      toggleCatalogItemStatus,
+      deleteCatalogItem,
       addSurcharge,
       updateSurcharge,
       toggleSurchargeStatus,
@@ -1085,7 +1191,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       resetToFactoryDemo,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [orders, customers, vendors, riders, services, surcharges, promotions, verifications, tickets, payouts, settings, notifications, zones, isLoading, loadError, isAuthenticated, currentUser, isLiveSimulationActive],
+    [orders, customers, vendors, riders, services, subCategories, catalogItems, surcharges, promotions, verifications, tickets, payouts, settings, notifications, zones, isLoading, loadError, isAuthenticated, currentUser, isLiveSimulationActive],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

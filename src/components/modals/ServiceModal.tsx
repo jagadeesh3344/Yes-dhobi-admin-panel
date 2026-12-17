@@ -15,7 +15,7 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({ isOpen, onClose, ser
 
   const [name, setName] = useState('');
   const [ratePerKgOrItem, setRatePerKgOrItem] = useState(60);
-  const [rateUnit, setRateUnit] = useState<'/kg' | '/item' | '/spot'>('/kg');
+  const [rateUnit, setRateUnit] = useState<'/kg' | '/item' | '/pair' | '/spot'>('/kg');
   const [leadTimeHours, setLeadTimeHours] = useState(24);
   const [status, setStatus] = useState<'Active' | 'Inactive'>('Active');
   const [description, setDescription] = useState('');
@@ -118,6 +118,7 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({ isOpen, onClose, ser
             >
               <option value="/kg">Per Kilogram (/kg)</option>
               <option value="/item">Per Garment Item (/item)</option>
+              <option value="/pair">Per Pair (/pair)</option>
               <option value="/spot">Per Treatment (/spot)</option>
             </select>
           </div>

@@ -3,6 +3,7 @@
  * form payloads back onto backend request bodies.
  */
 import type {
+  CatalogItem,
   Customer,
   NotificationItem,
   Order,
@@ -12,6 +13,7 @@ import type {
   Promotion,
   Rider,
   ServiceCategory,
+  SubCategory,
   SupportTicket,
   SurchargeRule,
   Vendor,
@@ -147,6 +149,15 @@ export function toOrder(o: Rec): Order {
     itemsCount: o.itemsCount ?? 0,
     itemDetails: o.itemsDescription ?? o.itemDetails ?? '',
     amount: Number(o.amount ?? o.pricing?.total ?? 0),
+    estimatedTotal: o.estimatedTotal != null ? Number(o.estimatedTotal) : undefined,
+    estimatedWeightKg: o.estimatedWeightKg != null ? Number(o.estimatedWeightKg) : undefined,
+    actualWeightKg: o.actualWeightKg != null ? Number(o.actualWeightKg) : undefined,
+    weightConfirmedAt: o.weightConfirmedAt ? fmtDateTime(o.weightConfirmedAt) : undefined,
+    pickupPhotos: Array.isArray(o.pickupPhotos) ? o.pickupPhotos : [],
+    categoryWeights: Array.isArray(o.categoryWeights) ? o.categoryWeights : [],
+    vendorVerificationStatus: (o.vendorVerificationStatus ?? 'PENDING') as Order['vendorVerificationStatus'],
+    vendorVerifiedAt: o.vendorVerifiedAt ? fmtDateTime(o.vendorVerifiedAt) : undefined,
+    vendorVerifiedNote: o.vendorVerifiedNote ?? undefined,
     status: (o.statusLabel ?? (o.status ? title(o.status) : 'Pending Pickup')) as OrderStatus,
     pickupDate: `${fmtDate(o.pickupDate)}${o.pickupSlot ? `, ${o.pickupSlot}` : ''}`,
     createdAt: o.createdAt ?? new Date().toISOString(),
@@ -254,6 +265,7 @@ export function toRider(r: Rec): Rider {
 export function toService(s: Rec): ServiceCategory {
   return {
     id: String(s.id),
+    code: s.code,
     name: s.name,
     ratePerKgOrItem: Number(s.ratePerKgOrItem ?? s.basePrice ?? 0),
     rateUnit: s.rateUnit ?? '/item',
@@ -261,6 +273,45 @@ export function toService(s: Rec): ServiceCategory {
     status: s.status ?? 'Active',
     iconName: s.iconName ?? 'Shirt',
     description: s.description ?? '',
+    itemCount: s.itemCount != null ? Number(s.itemCount) : undefined,
+    subCategories: Array.isArray(s.subCategories) ? (s.subCategories as SubCategory[]) : undefined,
+  };
+}
+
+export function toSubCategory(sc: Rec): SubCategory {
+  return {
+    id: Number(sc.id),
+    serviceCategoryId: Number(sc.serviceCategoryId),
+    name: String(sc.name ?? ''),
+    sortOrder: Number(sc.sortOrder ?? 0),
+    isActive: sc.isActive !== false,
+    itemCount: sc.itemCount != null ? Number(sc.itemCount) : undefined,
+  };
+}
+
+export function toCatalogItem(it: Rec): CatalogItem {
+  return {
+    id: String(it.id),
+    code: String(it.code ?? ''),
+    serviceCategoryId: Number(it.serviceCategoryId),
+    subCategoryId: it.subCategoryId != null ? Number(it.subCategoryId) : null,
+    subCategory: it.subCategory ?? it.subCategoryRel?.name ?? null,
+    name: String(it.name ?? ''),
+    price: Number(it.price ?? 0),
+    approxWeightGrams: it.approxWeightGrams != null ? Number(it.approxWeightGrams) : null,
+    unit: String(it.unit ?? 'pc'),
+    iconKey: String(it.iconKey ?? 'shirt'),
+    isActive: it.isActive !== false,
+    sortOrder: Number(it.sortOrder ?? 0),
+    serviceCategory: it.serviceCategory
+      ? {
+          id: Number(it.serviceCategory.id),
+          code: String(it.serviceCategory.code ?? ''),
+          name: String(it.serviceCategory.name ?? ''),
+          rateUnit: (it.serviceCategory.rateUnit ?? 'ITEM') as 'KG' | 'ITEM' | 'PAIR' | 'SPOT',
+          basePrice: Number(it.serviceCategory.basePrice ?? 0),
+        }
+      : undefined,
   };
 }
 

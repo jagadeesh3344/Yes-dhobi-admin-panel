@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   User,
   Phone,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { useData } from '@/context/DataContext';
 import { useToast } from '@/context/ToastContext';
@@ -667,7 +668,32 @@ export default function Orders() {
                       </div>
                       <p className="text-[10px] text-slate-500 mt-0.5">
                         {order.serviceName} ({order.itemsCount} items)
+                        {order.actualWeightKg ? ` • ${order.actualWeightKg} kg confirmed` : order.estimatedWeightKg ? ` • ~${order.estimatedWeightKg} kg est` : ''}
                       </p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                        {order.vendorVerificationStatus === 'VERIFIED' ? (
+                          <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <CheckCircle className="w-2.5 h-2.5" /> Vendor Verified ✓
+                          </span>
+                        ) : order.vendorVerificationStatus === 'FLAGGED' ? (
+                          <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded bg-rose-50 text-rose-700 border border-rose-200">
+                            Flagged by Vendor
+                          </span>
+                        ) : (order.pickupPhotos?.length ?? 0) > 0 ? (
+                          <span className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200">
+                            Awaiting Vendor Check
+                          </span>
+                        ) : null}
+                        {(order.pickupPhotos?.length ?? 0) > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setTrackingOrder(order)}
+                            className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                          >
+                            <ImageIcon className="w-2.5 h-2.5" /> {order.pickupPhotos!.length} Photos
+                          </button>
+                        )}
+                      </div>
                     </td>
 
                     {/* Live Status Dropdown */}

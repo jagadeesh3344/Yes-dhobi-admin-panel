@@ -13,6 +13,9 @@ import {
   Package,
   Truck,
   Sparkles,
+  Image as ImageIcon,
+  Scale,
+  ExternalLink,
 } from 'lucide-react';
 import { Order, OrderStatus } from '@/types';
 import { useData } from '@/context/DataContext';
@@ -557,6 +560,85 @@ export const OrderFlowModal: React.FC<OrderFlowModalProps> = ({
                 Assign Delivery Rider
               </Button>
             </div>
+          </div>
+
+          {/* Clothes Photos, Weight Breakdown & Vendor Verification */}
+          <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <ImageIcon className="w-4 h-4 text-indigo-600" />
+                <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">
+                  Doorstep Clothes Photos &amp; Weight Verification
+                </h4>
+              </div>
+              {order.vendorVerificationStatus === 'VERIFIED' ? (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                  <CheckCircle className="w-3.5 h-3.5" />
+                  Vendor Verified{order.vendorVerifiedAt ? ` • ${order.vendorVerifiedAt}` : ''}
+                </span>
+              ) : order.vendorVerificationStatus === 'FLAGGED' ? (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">
+                  Vendor Flagged{order.vendorVerifiedNote ? `: ${order.vendorVerifiedNote}` : ''}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full">
+                  <Clock className="w-3.5 h-3.5" />
+                  Vendor Verification Pending
+                </span>
+              )}
+            </div>
+
+            {(order.categoryWeights?.length ?? 0) > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {order.categoryWeights!.map((cw, idx) => (
+                  <div key={idx} className="bg-white px-3 py-2 rounded-lg border border-slate-200 flex items-center justify-between text-xs">
+                    <div>
+                      <span className="font-bold text-slate-800">{cw.name}</span>
+                      <span className="text-[10px] text-slate-500 ml-1.5">
+                        {cw.rateUnit === 'KG'
+                          ? `${cw.actualWeightKg ?? cw.estimatedWeightKg ?? 0} kg × ₹${cw.rate}/kg`
+                          : `${cw.itemsCount} items`}
+                      </span>
+                    </div>
+                    <span className="font-extrabold text-slate-900">₹{cw.subtotal}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600">
+              <span className="inline-flex items-center gap-1 font-semibold">
+                <Scale className="w-3.5 h-3.5 text-slate-400" />
+                Est. Weight: {order.estimatedWeightKg ?? '—'} kg → Actual: <strong className="text-slate-900">{order.actualWeightKg ?? 'Pending'} {order.actualWeightKg ? 'kg' : ''}</strong>
+              </span>
+              {order.estimatedTotal != null && (
+                <span>
+                  Est. Total: ₹{order.estimatedTotal} → Final: <strong className="text-emerald-700">₹{order.amount}</strong>
+                </span>
+              )}
+            </div>
+
+            {(order.pickupPhotos?.length ?? 0) > 0 ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                {order.pickupPhotos!.map((url, idx) => (
+                  <a
+                    key={idx}
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group relative block aspect-square rounded-lg overflow-hidden border border-slate-200 bg-white"
+                    title="Open high-res photo in new tab"
+                  >
+                    <img src={url} alt={`Order garment ${idx + 1}`} className="w-full h-full object-cover group-hover:scale-105 transition-transform" />
+                    <span className="absolute bottom-1.5 right-1.5 bg-slate-900/75 text-white text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                      HD <ExternalLink className="w-2.5 h-2.5" />
+                    </span>
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-400 italic">No doorstep clothes photos uploaded yet.</p>
+            )}
           </div>
 
           {/* Quick Status Transition Buttons */}
