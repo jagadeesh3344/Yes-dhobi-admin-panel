@@ -273,6 +273,7 @@ export function toService(s: Rec): ServiceCategory {
     status: s.status ?? 'Active',
     iconName: s.iconName ?? 'Shirt',
     description: s.description ?? '',
+    sortOrder: s.sortOrder != null ? Number(s.sortOrder) : undefined,
     itemCount: s.itemCount != null ? Number(s.itemCount) : undefined,
     subCategories: Array.isArray(s.subCategories) ? (s.subCategories as SubCategory[]) : undefined,
   };
@@ -489,6 +490,7 @@ export function promotionToApi(p: Partial<Promotion>) {
 
 export function serviceToApi(s: Partial<ServiceCategory>) {
   const out: Rec = {};
+  if (s.code !== undefined) out.code = s.code;
   if (s.name !== undefined) out.name = s.name;
   if (s.description !== undefined) out.description = s.description;
   if (s.ratePerKgOrItem !== undefined) out.ratePerKgOrItem = Number(s.ratePerKgOrItem);
@@ -496,6 +498,7 @@ export function serviceToApi(s: Partial<ServiceCategory>) {
   if (s.leadTimeHours !== undefined) out.leadTimeHours = Number(s.leadTimeHours);
   if (s.iconName !== undefined) out.iconName = s.iconName;
   if (s.status !== undefined) out.status = s.status;
+  if (s.sortOrder !== undefined) out.sortOrder = Number(s.sortOrder);
   return out;
 }
 

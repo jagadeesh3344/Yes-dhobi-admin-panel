@@ -33,7 +33,7 @@ const sidebarLinks = [
   { name: 'Riders', path: '/riders', icon: Truck, badgeKey: 'onlineRiders' },
   { name: 'Orders', path: '/orders', icon: ListOrdered, badgeKey: 'activeOrders' },
   { name: 'Revenue', path: '/revenue', icon: IndianRupee },
-  { name: 'Services', path: '/services', icon: Layers },
+  { name: 'Products & Pricing', path: '/services', icon: Layers },
   { name: 'Promotions', path: '/promotions', icon: TicketPercent },
   { name: 'Verifications', path: '/verifications', icon: ShieldCheck, badgeKey: 'pendingKYC' },
   { name: 'Support', path: '/support', icon: Headphones, badgeKey: 'openTickets' },
@@ -81,12 +81,12 @@ export default function Layout() {
   const displayName = isVastra
     ? 'Vastra Solutions'
     : isAnirudh
-    ? 'Anirudh'
-    : isKanthgade
-    ? 'Kanthgade'
-    : currentUser?.name && currentUser.name !== 'Yes Dhobi Admin'
-    ? currentUser.name
-    : 'Admin Partner';
+      ? 'Anirudh'
+      : isKanthgade
+        ? 'Kanthgade'
+        : currentUser?.name && currentUser.name !== 'Yes Dhobi Admin'
+          ? currentUser.name
+          : 'Admin Partner';
 
   const displayRole = isVastra || isAnirudh || isKanthgade ? 'Partner' : currentUser?.role || 'Administrator';
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -138,11 +138,11 @@ export default function Layout() {
   // Search matches
   const matchedOrders = searchQuery.trim()
     ? orders.filter(
-        (o) =>
-          o.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          o.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          o.serviceName.toLowerCase().includes(searchQuery.toLowerCase())
-      )
+      (o) =>
+        o.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        o.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        o.serviceName.toLowerCase().includes(searchQuery.toLowerCase())
+    )
     : [];
 
   const handleSelectSearchResult = (path: string) => {
@@ -183,11 +183,10 @@ export default function Layout() {
       <div className="px-3 sm:px-4 pt-3 pb-1">
         <button
           onClick={() => setIsLiveSimulationActive((prev) => !prev)}
-          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
-            isLiveSimulationActive
-              ? 'bg-emerald-50/80 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
-              : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200'
-          }`}
+          className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${isLiveSimulationActive
+            ? 'bg-emerald-50/80 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+            : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200'
+            }`}
         >
           <div className="flex items-center gap-2">
             <span className={`w-2.5 h-2.5 rounded-full ${isLiveSimulationActive ? 'bg-emerald-500' : 'bg-slate-400'}`} />
@@ -209,10 +208,9 @@ export default function Layout() {
               to={link.path}
               onClick={() => setIsMobileSidebarOpen(false)}
               className={({ isActive }) =>
-                `flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                  isActive
-                    ? 'bg-blue-50 text-blue-600 font-bold'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                `flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${isActive
+                  ? 'bg-blue-50 text-blue-600 font-bold'
+                  : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
                 }`
               }
             >
@@ -225,13 +223,12 @@ export default function Layout() {
 
                   {badgeValue > 0 && (
                     <span
-                      className={`px-1.5 py-0.5 text-[10px] font-bold rounded-full transition-colors ${
-                        isActive
-                          ? 'bg-blue-100 text-blue-700'
-                          : link.badgeKey === 'openTickets' || link.badgeKey === 'pendingKYC'
+                      className={`px-1.5 py-0.5 text-[10px] font-bold rounded-full transition-colors ${isActive
+                        ? 'bg-blue-100 text-blue-700'
+                        : link.badgeKey === 'openTickets' || link.badgeKey === 'pendingKYC'
                           ? 'bg-amber-100 text-amber-800'
                           : 'bg-blue-100 text-blue-800'
-                      }`}
+                        }`}
                     >
                       {badgeValue}
                     </span>
@@ -274,9 +271,8 @@ export default function Layout() {
         />
       )}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white border-r border-slate-200 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out lg:hidden ${
-          isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white border-r border-slate-200 flex flex-col shadow-2xl transition-transform duration-300 ease-in-out lg:hidden ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          }`}
       >
         {renderSidebarNav()}
       </aside>
@@ -413,9 +409,8 @@ export default function Layout() {
                         <div
                           key={notif.id}
                           onClick={() => markNotificationRead(notif.id)}
-                          className={`p-3 transition-colors cursor-pointer ${
-                            notif.read ? 'bg-white opacity-70' : 'bg-blue-50/40 hover:bg-blue-50/70'
-                          }`}
+                          className={`p-3 transition-colors cursor-pointer ${notif.read ? 'bg-white opacity-70' : 'bg-blue-50/40 hover:bg-blue-50/70'
+                            }`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <h5 className="font-bold text-slate-900 text-xs">{notif.title}</h5>
@@ -441,15 +436,14 @@ export default function Layout() {
                 className="flex items-center space-x-2 sm:space-x-2.5 p-1 rounded-xl hover:bg-slate-100 transition-colors text-left cursor-pointer"
               >
                 <div
-                  className={`h-7 w-7 sm:h-8 sm:w-8 rounded-full flex items-center justify-center font-bold text-[11px] sm:text-xs shadow-sm ring-2 shrink-0 ${
-                    isVastra
-                      ? 'bg-gradient-to-tr from-blue-700 to-indigo-600 text-white ring-blue-100'
-                      : isAnirudh
+                  className={`h-7 w-7 sm:h-8 sm:w-8 rounded-full flex items-center justify-center font-bold text-[11px] sm:text-xs shadow-sm ring-2 shrink-0 ${isVastra
+                    ? 'bg-gradient-to-tr from-blue-700 to-indigo-600 text-white ring-blue-100'
+                    : isAnirudh
                       ? 'bg-gradient-to-tr from-sky-600 to-cyan-500 text-white ring-sky-100'
                       : isKanthgade
-                      ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 text-white ring-emerald-100'
-                      : 'bg-gradient-to-tr from-slate-700 to-slate-900 text-white ring-slate-100'
-                  }`}
+                        ? 'bg-gradient-to-tr from-emerald-600 to-teal-500 text-white ring-emerald-100'
+                        : 'bg-gradient-to-tr from-slate-700 to-slate-900 text-white ring-slate-100'
+                    }`}
                 >
                   {isVastra ? 'VS' : isAnirudh ? 'A' : isKanthgade ? 'KG' : displayName.substring(0, 2).toUpperCase()}
                 </div>

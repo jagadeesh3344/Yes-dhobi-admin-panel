@@ -217,6 +217,7 @@ export interface ServiceCategory {
   status: 'Active' | 'Inactive';
   iconName: string;
   description: string;
+  sortOrder?: number;
   itemCount?: number;
   subCategories?: SubCategory[];
 }
