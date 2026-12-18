@@ -16,7 +16,7 @@ const ICON_OPTIONS = [
   { value: 'Shirt', label: 'Garment', Icon: Shirt },
   { value: 'Wind', label: 'Steam/Iron', Icon: Wind },
   { value: 'Sparkles', label: 'Dry Clean', Icon: Sparkles },
-  { value: 'Droplets', label: 'Wet/Stain', Icon: Droplets },
+  { value: 'Droplets', label: 'Aqua / Care', Icon: Droplets },
   { value: 'Home', label: 'Household', Icon: Home },
 ];
 

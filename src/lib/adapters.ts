@@ -20,6 +20,7 @@ import type {
   VerificationItem,
 } from '@/types';
 import { formatCustomerDisplayId, formatVendorDisplayId, formatRiderDisplayId } from './idUtils';
+import { resolveDocumentUrl } from './api';
 
 type Rec = Record<string, any>;
 
@@ -47,8 +48,11 @@ export function fmtDate(iso?: string | null): string {
   return Number.isNaN(d.getTime()) ? String(iso) : d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-export function timeAgo(iso: string): string {
-  const diff = Math.max(0, Date.now() - new Date(iso).getTime());
+export function timeAgo(iso?: string | null): string {
+  if (!iso) return '';
+  const ts = new Date(iso).getTime();
+  if (Number.isNaN(ts)) return '';
+  const diff = Math.max(0, Date.now() - ts);
   const m = Math.floor(diff / 60000);
   if (m < 1) return 'just now';
   if (m < 60) return `${m}m ago`;
@@ -153,8 +157,29 @@ export function toOrder(o: Rec): Order {
     estimatedWeightKg: o.estimatedWeightKg != null ? Number(o.estimatedWeightKg) : undefined,
     actualWeightKg: o.actualWeightKg != null ? Number(o.actualWeightKg) : undefined,
     weightConfirmedAt: o.weightConfirmedAt ? fmtDateTime(o.weightConfirmedAt) : undefined,
-    pickupPhotos: Array.isArray(o.pickupPhotos) ? o.pickupPhotos : [],
-    categoryWeights: Array.isArray(o.categoryWeights) ? o.categoryWeights : [],
+    pickupPhotos: Array.isArray(o.pickupPhotos)
+      ? o.pickupPhotos
+          .map((u) => (typeof u === 'string' ? resolveDocumentUrl(u) : undefined))
+          .filter((u): u is string => Boolean(u))
+      : [],
+    categoryWeights: Array.isArray(o.categoryWeights)
+      ? o.categoryWeights.map((cw: Rec): NonNullable<Order['categoryWeights']>[number] => ({
+          serviceCategoryId: Number(cw.serviceCategoryId ?? 0),
+          code: String(cw.code ?? ''),
+          name: String(cw.name ?? ''),
+          rateUnit: String(cw.rateUnit ?? 'ITEM'),
+          rate: Number(cw.rate ?? 0),
+          estimatedWeightKg: cw.estimatedWeightKg != null ? Number(cw.estimatedWeightKg) : null,
+          actualWeightKg: cw.actualWeightKg != null ? Number(cw.actualWeightKg) : null,
+          itemsCount: Number(cw.itemsCount ?? 0),
+          subtotal: Number(cw.subtotal ?? 0),
+          photos: Array.isArray(cw.photos)
+            ? cw.photos
+                .map((u: unknown) => (typeof u === 'string' ? resolveDocumentUrl(u) : undefined))
+                .filter((u: string | undefined): u is string => Boolean(u))
+            : undefined,
+        }))
+      : [],
     vendorVerificationStatus: (o.vendorVerificationStatus ?? 'PENDING') as Order['vendorVerificationStatus'],
     vendorVerifiedAt: o.vendorVerifiedAt ? fmtDateTime(o.vendorVerifiedAt) : undefined,
     vendorVerifiedNote: o.vendorVerifiedNote ?? undefined,
@@ -412,6 +437,7 @@ export function toNotification(n: Rec): NotificationItem {
     title: n.title,
     message: n.message,
     time: timeAgo(n.createdAt),
+    createdAt: typeof n.createdAt === 'string' ? n.createdAt : undefined,
     type: (String(n.type ?? 'system').toLowerCase() as NotificationItem['type']) ?? 'system',
     read: Boolean(n.read),
   };

@@ -88,6 +88,7 @@ export interface Order {
     actualWeightKg?: number | null;
     itemsCount: number;
     subtotal: number;
+    photos?: string[];
   }>;
   vendorVerificationStatus?: 'PENDING' | 'VERIFIED' | 'FLAGGED';
   vendorVerifiedAt?: string;
@@ -300,6 +301,7 @@ export interface NotificationItem {
   title: string;
   message: string;
   time: string;
+  createdAt?: string;
   type: 'order' | 'rider' | 'vendor' | 'support' | 'system';
   read: boolean;
 }

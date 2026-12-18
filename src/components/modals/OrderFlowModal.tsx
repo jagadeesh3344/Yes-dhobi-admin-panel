@@ -26,6 +26,7 @@ interface OrderFlowModalProps {
   onClose: () => void;
   order: Order | null;
   onOpenManage?: (order: Order) => void;
+  onOpenImages?: (order: Order) => void;
 }
 
 export const OrderFlowModal: React.FC<OrderFlowModalProps> = ({
@@ -33,6 +34,7 @@ export const OrderFlowModal: React.FC<OrderFlowModalProps> = ({
   onClose,
   order,
   onOpenManage,
+  onOpenImages,
 }) => {
   const { riders, vendors, assignRiderToOrder, assignPartnerToOrder, updateOrderStatus } = useData();
   const { showToast } = useToast();
@@ -571,7 +573,20 @@ export const OrderFlowModal: React.FC<OrderFlowModalProps> = ({
                   Doorstep Clothes Photos &amp; Weight Verification
                 </h4>
               </div>
-              {order.vendorVerificationStatus === 'VERIFIED' ? (
+              <div className="flex flex-wrap items-center gap-2">
+                {onOpenImages && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenImages(order)}
+                    className="inline-flex items-center gap-1 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100 cursor-pointer"
+                  >
+                    <ImageIcon className="w-3 h-3" />
+                    {(order.pickupPhotos?.length ?? 0) > 0
+                      ? `Open Image Gallery (${order.pickupPhotos!.length})`
+                      : 'View Images'}
+                  </button>
+                )}
+                {order.vendorVerificationStatus === 'VERIFIED' ? (
                 <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                   <CheckCircle className="w-3.5 h-3.5" />
                   Vendor Verified{order.vendorVerifiedAt ? ` • ${order.vendorVerifiedAt}` : ''}
@@ -586,6 +601,7 @@ export const OrderFlowModal: React.FC<OrderFlowModalProps> = ({
                   Vendor Verification Pending
                 </span>
               )}
+              </div>
             </div>
 
             {(order.categoryWeights?.length ?? 0) > 0 && (

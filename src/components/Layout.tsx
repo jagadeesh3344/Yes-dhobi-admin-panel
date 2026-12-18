@@ -18,6 +18,7 @@ import {
   Radio,
   Activity,
   Trash2,
+  CheckCheck,
   LogOut,
   ChevronDown,
   X,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import { useData } from '@/context/DataContext';
 import { BroadcastModal } from '@/components/modals/BroadcastModal';
+import { fmtDateTime, timeAgo } from '@/lib/adapters';
 
 const sidebarLinks = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard },
@@ -50,6 +52,7 @@ export default function Layout() {
     tickets,
     notifications,
     markNotificationRead,
+    markAllNotificationsRead,
     clearAllNotifications,
     isLiveSimulationActive,
     setIsLiveSimulationActive,
@@ -72,6 +75,14 @@ export default function Layout() {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [, setNowTick] = useState(0);
+
+  useEffect(() => {
+    if (!isNotifOpen) return;
+    setNowTick((t) => t + 1);
+    const id = setInterval(() => setNowTick((t) => t + 1), 30000);
+    return () => clearInterval(id);
+  }, [isNotifOpen]);
 
   const userEmail = (currentUser?.email || '').toLowerCase().trim();
   const isVastra = userEmail.includes('vastrasolutions') || (currentUser?.name || '').toLowerCase().includes('vastra');
@@ -393,32 +404,56 @@ export default function Layout() {
                       )}
                     </div>
                     {notifications.length > 0 && (
-                      <button
-                        onClick={clearAllNotifications}
-                        className="text-[10px] text-slate-500 hover:text-red-600 font-semibold flex items-center gap-1 transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="w-3 h-3" />
-                        Clear
-                      </button>
+                      <div className="flex items-center gap-2.5">
+                        {unreadNotifsCount > 0 && (
+                          <button
+                            onClick={markAllNotificationsRead}
+                            className="text-[10px] text-blue-600 hover:text-blue-700 font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                          >
+                            <CheckCheck className="w-3 h-3" />
+                            Mark read
+                          </button>
+                        )}
+                        <button
+                          onClick={clearAllNotifications}
+                          className="text-[10px] text-slate-500 hover:text-red-600 font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          Clear
+                        </button>
+                      </div>
                     )}
                   </div>
 
                   <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs">
                     {notifications.length > 0 ? (
-                      notifications.map((notif) => (
-                        <div
-                          key={notif.id}
-                          onClick={() => markNotificationRead(notif.id)}
-                          className={`p-3 transition-colors cursor-pointer ${notif.read ? 'bg-white opacity-70' : 'bg-blue-50/40 hover:bg-blue-50/70'
-                            }`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <h5 className="font-bold text-slate-900 text-xs">{notif.title}</h5>
-                            <span className="text-[10px] text-slate-400 whitespace-nowrap">{notif.time}</span>
+                      notifications.map((notif) => {
+                        const displayTime = notif.createdAt
+                          ? timeAgo(notif.createdAt)
+                          : notif.time;
+                        const exactTime = notif.createdAt
+                          ? fmtDateTime(notif.createdAt)
+                          : notif.time;
+                        return (
+                          <div
+                            key={notif.id}
+                            onClick={() => markNotificationRead(notif.id)}
+                            className={`p-3 transition-colors cursor-pointer ${notif.read ? 'bg-white opacity-70' : 'bg-blue-50/40 hover:bg-blue-50/70'
+                              }`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <h5 className="font-bold text-slate-900 text-xs">{notif.title}</h5>
+                              <span
+                                className="text-[10px] text-slate-400 whitespace-nowrap"
+                                title={exactTime}
+                              >
+                                {displayTime || exactTime}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">{notif.message}</p>
                           </div>
-                          <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">{notif.message}</p>
-                        </div>
-                      ))
+                        );
+                      })
                     ) : (
                       <div className="p-6 text-center text-xs text-slate-400">
                         No recent notifications.

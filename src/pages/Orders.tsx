@@ -25,23 +25,26 @@ import { useData } from '@/context/DataContext';
 import { useToast } from '@/context/ToastContext';
 import { OrderModal } from '@/components/modals/OrderModal';
 import { OrderFlowModal } from '@/components/modals/OrderFlowModal';
+import { OrderImagesModal } from '@/components/modals/OrderImagesModal';
 import { ConfirmModal } from '@/components/modals/ConfirmModal';
 import { exportToCsv } from '@/lib/exportCsv';
 import { Order, OrderStatus } from '@/types';
 
 export default function Orders() {
-  const { orders, updateOrderStatus, deleteOrder, deleteOrders, reload, isLoading } = useData();
+  const { orders, services, updateOrderStatus, deleteOrder, deleteOrders, reload, isLoading } = useData();
   const { showToast } = useToast();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedService, setSelectedService] = useState('All');
   const [selectedStatus, setSelectedStatus] = useState('All');
+  const [selectedPhotoFilter, setSelectedPhotoFilter] = useState('All');
 
   // Modals
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [orderToEdit, setOrderToEdit] = useState<Order | null>(null);
   const [orderToDelete, setOrderToDelete] = useState<Order | null>(null);
   const [trackingOrder, setTrackingOrder] = useState<Order | null>(null);
+  const [imagesOrder, setImagesOrder] = useState<Order | null>(null);
 
   // Active tracking order synchronized with real-time orders state
   const activeTrackingOrder = useMemo(() => {
@@ -54,6 +57,18 @@ export default function Orders() {
       ) ?? trackingOrder
     );
   }, [orders, trackingOrder]);
+
+  // Active images inspection order synchronized with real-time orders state
+  const activeImagesOrder = useMemo(() => {
+    if (!imagesOrder) return null;
+    return (
+      orders.find(
+        (o) =>
+          o.id === imagesOrder.id ||
+          (imagesOrder.orderNumber && o.orderNumber === imagesOrder.orderNumber)
+      ) ?? imagesOrder
+    );
+  }, [orders, imagesOrder]);
 
   // Checkbox Selection
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -112,10 +127,17 @@ export default function Orders() {
         selectedStatus === 'All' ||
         (selectedStatus === 'Active' && order.status !== 'Delivered' && order.status !== 'Cancelled') ||
         order.status === selectedStatus;
+      const photoCount = order.pickupPhotos?.length ?? 0;
+      const matchesPhotoFilter =
+        selectedPhotoFilter === 'All' ||
+        (selectedPhotoFilter === 'Has Photos' && photoCount > 0) ||
+        (selectedPhotoFilter === 'Awaiting Photos' && photoCount === 0) ||
+        (selectedPhotoFilter === 'Vendor Verified' && order.vendorVerificationStatus === 'VERIFIED') ||
+        (selectedPhotoFilter === 'Vendor Flagged' && order.vendorVerificationStatus === 'FLAGGED');
 
-      return matchesSearch && matchesService && matchesStatus;
+      return matchesSearch && matchesService && matchesStatus && matchesPhotoFilter;
     });
-  }, [orders, searchQuery, selectedService, selectedStatus]);
+  }, [orders, searchQuery, selectedService, selectedStatus, selectedPhotoFilter]);
 
   // Master selection helpers
   const allFilteredSelected =
@@ -376,10 +398,13 @@ export default function Orders() {
               className="h-9 px-3 text-xs rounded-xl border border-slate-200 text-slate-700 bg-white font-medium focus:ring-2 focus:ring-blue-500"
             >
               <option value="All">All Services</option>
-              <option value="Wash & Iron">Wash & Iron</option>
-              <option value="Dry Clean">Dry Clean</option>
-              <option value="Only Ironing">Only Ironing</option>
-              <option value="Premium Care">Premium Care</option>
+              {services
+                .filter((s) => s.status === 'Active')
+                .map((s) => (
+                  <option key={s.id} value={s.name}>
+                    {s.name}
+                  </option>
+                ))}
             </select>
 
             <select
@@ -402,12 +427,25 @@ export default function Orders() {
               <option value="Cancelled">Cancelled</option>
             </select>
 
-            {(searchQuery || selectedService !== 'All' || selectedStatus !== 'All') && (
+            <select
+              value={selectedPhotoFilter}
+              onChange={(e) => setSelectedPhotoFilter(e.target.value)}
+              className="h-9 px-3 text-xs rounded-xl border border-slate-200 text-slate-700 bg-white font-semibold focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="All">All Images</option>
+              <option value="Has Photos">Has Clothes Photos</option>
+              <option value="Awaiting Photos">Awaiting Photos</option>
+              <option value="Vendor Verified">Vendor Verified</option>
+              <option value="Vendor Flagged">Vendor Flagged</option>
+            </select>
+
+            {(searchQuery || selectedService !== 'All' || selectedStatus !== 'All' || selectedPhotoFilter !== 'All') && (
               <button
                 onClick={() => {
                   setSearchQuery('');
                   setSelectedService('All');
                   setSelectedStatus('All');
+                  setSelectedPhotoFilter('All');
                 }}
                 className="text-xs text-slate-500 hover:text-slate-800 font-semibold underline px-1"
               >
@@ -687,8 +725,9 @@ export default function Orders() {
                         {(order.pickupPhotos?.length ?? 0) > 0 && (
                           <button
                             type="button"
-                            onClick={() => setTrackingOrder(order)}
+                            onClick={() => setImagesOrder(order)}
                             className="inline-flex items-center gap-0.5 text-[9px] font-bold px-1.5 py-0.2 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer"
+                            title="Open Clothes Images Gallery"
                           >
                             <ImageIcon className="w-2.5 h-2.5" /> {order.pickupPhotos!.length} Photos
                           </button>
@@ -722,6 +761,34 @@ export default function Orders() {
                     {/* Actions */}
                     <td className="px-4 py-3.5 text-right whitespace-nowrap">
                       <div className="flex items-center justify-end space-x-1.5">
+                        {/* View Images Button */}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className={
+                            (order.pickupPhotos?.length ?? 0) > 0
+                              ? 'h-7 text-xs font-bold px-2.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border-indigo-200'
+                              : 'h-7 text-xs font-semibold px-2.5 text-slate-600 hover:text-indigo-700 hover:border-indigo-200 hover:bg-indigo-50/50'
+                          }
+                          onClick={() => setImagesOrder(order)}
+                          title={
+                            (order.pickupPhotos?.length ?? 0) > 0
+                              ? `Inspect ${order.pickupPhotos!.length} uploaded garment photo(s)`
+                              : 'View Images (awaiting rider upload)'
+                          }
+                        >
+                          <ImageIcon
+                            className={`w-3 h-3 mr-1 ${
+                              (order.pickupPhotos?.length ?? 0) > 0
+                                ? 'text-indigo-600'
+                                : 'text-slate-400'
+                            }`}
+                          />
+                          {(order.pickupPhotos?.length ?? 0) > 0
+                            ? `View Images (${order.pickupPhotos!.length})`
+                            : 'View Images'}
+                        </Button>
+
                         {/* Track Flow Button */}
                         <Button
                           variant="outline"
@@ -779,6 +846,22 @@ export default function Orders() {
         isOpen={!!activeTrackingOrder}
         onClose={() => setTrackingOrder(null)}
         order={activeTrackingOrder}
+        onOpenImages={(ord) => {
+          setTrackingOrder(null);
+          setImagesOrder(ord);
+        }}
+        onOpenManage={(ord) => {
+          setOrderToEdit(ord);
+          setIsModalOpen(true);
+        }}
+      />
+
+      {/* Dedicated Clothes Images Inspection Modal - Real-Time Synced */}
+      <OrderImagesModal
+        isOpen={!!activeImagesOrder}
+        onClose={() => setImagesOrder(null)}
+        order={activeImagesOrder}
+        onOpenTrackFlow={(ord) => setTrackingOrder(ord)}
         onOpenManage={(ord) => {
           setOrderToEdit(ord);
           setIsModalOpen(true);

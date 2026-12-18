@@ -118,6 +118,7 @@ interface DataContextType {
   assignPartnerToOrder: (orderId: string, partnerName: string) => void;
   deleteOrder: (id: string) => void;
   deleteOrders: (ids: string[]) => Promise<void>;
+  refreshOrderById: (id: string) => Promise<Order | null>;
 
   // Customer Operations
   addCustomer: (customer: Omit<Customer, 'id' | 'registeredDate'>) => Customer;
@@ -197,6 +198,7 @@ interface DataContextType {
   removeZone: (id: string) => void;
   broadcast: (input: { targetAudience: string; priority: string; title: string; message: string }) => Promise<number>;
   markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
   clearAllNotifications: () => void;
   resetToFactoryDemo: () => void;
 }
@@ -219,7 +221,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [tickets, setTickets] = useState<SupportTicket[]>(initialTickets);
   const [payouts, setPayouts] = useState<PayoutRecord[]>(initialPayouts);
   const [settings, setSettings] = useState<PlatformSettings>(initialSettings);
-  const [notifications, setNotifications] = useState<NotificationItem[]>(initialNotifications);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [zones, setZones] = useState<ZoneItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -273,6 +275,24 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const data = (await getAll<Record<string, unknown>>('/admin/orders')).map(toOrder);
       setOrders(data);
     } catch {}
+  }, []);
+  const refreshOrderById = useCallback(async (id: string): Promise<Order | null> => {
+    try {
+      const raw = await api.get<Record<string, unknown>>(`/admin/orders/${enc(id)}`);
+      const mapped = toOrder(raw);
+      setOrders((prev) => {
+        const idx = prev.findIndex(
+          (x) => x.id === mapped.id || (mapped.orderNumber && x.orderNumber === mapped.orderNumber)
+        );
+        if (idx === -1) return [mapped, ...prev];
+        const next = [...prev];
+        next[idx] = mapped;
+        return next;
+      });
+      return mapped;
+    } catch {
+      return null;
+    }
   }, []);
   const refreshCustomers = useCallback(async () => {
     try {
@@ -358,7 +378,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const refreshNotifications = useCallback(async () => {
     try {
       const n = await api.get<{ data: Record<string, unknown>[] }>('/notifications?limit=50');
-      if (n.data && n.data.length > 0) setNotifications(n.data.map(toNotification));
+      if (Array.isArray(n.data)) setNotifications(n.data.map(toNotification));
     } catch {}
   }, []);
 
@@ -468,14 +488,27 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [isAuthenticated, isLiveSimulationActive, refreshNotifications, refreshRiders, refreshTickets]);
 
-  // 5-second real-time sync heartbeat: guarantees orders & notifications stay fresh even if websocket drops
+  // 5-second real-time sync heartbeat + focus sync: guarantees orders & photos stay fresh even if websocket drops
   useEffect(() => {
-    if (!isAuthenticated || !isLiveSimulationActive) return;
-    const interval = setInterval(() => {
-      void refreshOrders();
-      void refreshNotifications();
-    }, 5000);
-    return () => clearInterval(interval);
+    if (!isAuthenticated) return;
+    const onFocusSync = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshOrders();
+      }
+    };
+    window.addEventListener('focus', onFocusSync);
+    document.addEventListener('visibilitychange', onFocusSync);
+    const interval = isLiveSimulationActive
+      ? setInterval(() => {
+          void refreshOrders();
+          void refreshNotifications();
+        }, 5000)
+      : undefined;
+    return () => {
+      window.removeEventListener('focus', onFocusSync);
+      document.removeEventListener('visibilitychange', onFocusSync);
+      if (interval) clearInterval(interval);
+    };
   }, [isAuthenticated, isLiveSimulationActive, refreshOrders, refreshNotifications]);
 
   // ---------------------------------------------------------------------------
@@ -1099,6 +1132,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     },
     [],
   );
+  const markAllNotificationsRead = useCallback(() => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    void api.post('/notifications/read-all').catch(() => undefined);
+  }, []);
   const clearAllNotifications = useCallback(() => {
     setNotifications([]);
     void api.delete('/notifications').catch(() => undefined);
@@ -1140,6 +1177,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       assignPartnerToOrder,
       deleteOrder,
       deleteOrders,
+      refreshOrderById,
       addCustomer,
       updateCustomer,
       deleteCustomer,
@@ -1187,6 +1225,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
       removeZone,
       broadcast,
       markNotificationRead,
+      markAllNotificationsRead,
       clearAllNotifications,
       resetToFactoryDemo,
     }),
